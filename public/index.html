@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reel — Your Video Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">REEL</span>
+    <span class="brand-slash">/</span>
+    <span class="brand-sub">local video library</span>
+  </div>
+  <div class="stats" id="stats">
+    <span id="statVideos">0 videos</span>
+    <span class="dot">•</span>
+    <span id="statGroups">0 groups</span>
+    <span class="dot">•</span>
+    <span id="statDuration">0h</span>
+  </div>
+  <button class="profile-badge" id="profileBadge" title="Switch profile">
+    <span class="profile-dot" id="profileDot"></span>
+    <span id="profileName">Everyone</span>
+  </button>
+  <label class="force-rescan-label" title="Re-process every video, not just new/changed ones — use after changing settings like filmstripFrameCount">
+    <input type="checkbox" id="forceRescanCheckbox" />
+    Force regenerate
+  </label>
+  <button class="btn btn-accent" id="rescanBtn">Rescan Library</button>
+</header>
+
+<div class="sprocket-strip" aria-hidden="true"></div>
+
+<div id="scanBanner" class="scan-banner hidden">
+  <div class="scan-banner-bar"><div class="scan-banner-fill" id="scanFill"></div></div>
+  <span id="scanText">Scanning…</span>
+</div>
+
+<nav class="toolbar">
+  <div class="view-toggle">
+    <button class="tab active" data-view="groups">Groups</button>
+    <button class="tab" data-view="all">All Videos</button>
+    <button class="tab" data-view="favorites">Favorites</button>
+    <button class="tab" data-view="duplicates">Duplicates</button>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Search by name or tag…" autocomplete="off" />
+  </div>
+
+  <div class="filters">
+    <label class="filter-label">Folder
+      <select id="sourceFilter" class="hidden"></select>
+    </label>
+
+    <label class="filter-label">Tag
+      <select id="tagFilter">
+        <option value="">Any</option>
+      </select>
+    </label>
+
+    <label class="filter-label">Length
+      <select id="lengthFilter">
+        <option value="">Any</option>
+        <option value="0-300">Under 5 min</option>
+        <option value="300-1200">5–20 min</option>
+        <option value="1200-3600">20–60 min</option>
+        <option value="3600-999999">Over 1 hr</option>
+      </select>
+    </label>
+
+    <label class="filter-label">Sort
+      <select id="sortSelect">
+        <option value="name">Name (A–Z)</option>
+        <option value="name-desc">Name (Z–A)</option>
+        <option value="duration">Length (short→long)</option>
+        <option value="duration-desc">Length (long→short)</option>
+        <option value="size-desc">Size (large→small)</option>
+        <option value="newest">Recently added</option>
+      </select>
+    </label>
+  </div>
+</nav>
+
+<main id="mainContent">
+  <div id="groupBackRow" class="group-back-row hidden">
+    <button id="groupBackBtn" class="btn btn-ghost">← All Groups</button>
+    <span id="currentGroupName" class="current-group-name"></span>
+  </div>
+
+  <section id="continueWatchingSection" class="continue-section hidden">
+    <h3 class="section-label">Continue Watching</h3>
+    <div id="continueWatchingRow" class="continue-row"></div>
+  </section>
+
+  <section id="groupsGrid" class="grid groups-grid"></section>
+  <section id="videosGrid" class="grid videos-grid hidden"></section>
+  <section id="duplicatesList" class="duplicates-list hidden"></section>
+
+  <div id="emptyState" class="empty-state hidden">
+    <div class="empty-mark">◎</div>
+    <h2>No videos found yet</h2>
+    <p>Open <code>config.json</code>, point <code>videoFolders</code> at your videos, then click <strong>Rescan Library</strong> above.</p>
+  </div>
+
+  <div id="duplicatesEmptyState" class="empty-state hidden">
+    <div class="empty-mark">✓</div>
+    <h2>No likely duplicates found</h2>
+    <p>Videos are matched by identical file size and near-identical length.</p>
+  </div>
+</main>
+
+<div class="jump-buttons">
+  <button id="scrollTopBtn" class="jump-btn" title="Jump to top">↑</button>
+  <button id="scrollBottomBtn" class="jump-btn" title="Jump to bottom">↓</button>
+</div>
+
+<!-- Video detail / player modal -->
+<div id="videoModal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel">
+    <button class="modal-close" id="modalClose">✕</button>
+    <video id="playerVideo" controls></video>
+
+    <div class="modal-body">
+      <div class="modal-title-row">
+        <h2 id="modalTitle"></h2>
+        <div class="modal-actions">
+          <button class="icon-btn" id="favBtn" title="Toggle favorite">☆</button>
+          <button class="icon-btn" id="watchedBtn" title="Toggle watched">◻</button>
+        </div>
+      </div>
+      <div class="modal-meta" id="modalMeta"></div>
+
+      <div class="vlc-row">
+        <button class="btn btn-ghost" id="vlcBtn" title="Launch VLC on the computer running the server">Open in VLC (this computer)</button>
+        <a class="btn btn-ghost hidden" id="vlcDeviceBtn" target="_blank" rel="noopener" title="Try opening directly in the VLC app on this device">Open in VLC (this device)</a>
+        <button class="btn btn-ghost" id="copyLinkBtn" title="Copy a direct link to paste into VLC → Network Stream">Copy stream link</button>
+      </div>
+
+      <h3 class="section-label">Tags</h3>
+      <div class="tag-editor">
+        <div class="tag-chips" id="tagChips"></div>
+        <input type="text" id="tagInput" placeholder="Add a tag and press Enter…" autocomplete="off" />
+      </div>
+
+      <h3 class="section-label">Preview frames — click one to use as thumbnail</h3>
+      <div class="filmstrip" id="filmstrip"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Group detail / wallpaper modal -->
+<div id="groupModal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel modal-panel-small">
+    <button class="modal-close" id="groupModalClose">✕</button>
+    <h2>Edit group</h2>
+
+    <label class="field-label">Group name</label>
+    <input type="text" id="groupNameInput" />
+
+    <label class="field-label">Wallpaper</label>
+    <div class="wallpaper-preview" id="wallpaperPreview"></div>
+
+    <div class="wallpaper-actions">
+      <label class="btn btn-ghost file-btn">
+        Upload image…
+        <input type="file" id="wallpaperUpload" accept="image/*" hidden />
+      </label>
+      <span class="or-text">or pick a frame from a video below</span>
+    </div>
+    <div class="filmstrip" id="groupFramePicker"></div>
+
+    <button class="btn btn-accent" id="saveGroupBtn">Save</button>
+  </div>
+</div>
+
+<!-- Profile switcher modal -->
+<div id="profileModal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel modal-panel-small">
+    <button class="modal-close" id="profileModalClose">✕</button>
+    <h2>Who's watching?</h2>
+    <p class="profile-hint">Profiles keep favorites, watched status, and continue-watching separate per person. No password needed — anyone on this computer can switch.</p>
+
+    <div class="profile-list" id="profileList"></div>
+
+    <div class="new-profile-row">
+      <input type="text" id="newProfileName" placeholder="New profile name…" autocomplete="off" />
+      <button class="btn btn-accent" id="addProfileBtn">Add</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

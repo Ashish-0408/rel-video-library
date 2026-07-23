@@ -1,0 +1,12 @@
+{
+  "videoFolders": [
+    "C:/Users/YourName/Videos",
+    "D:/Movies"
+  ],
+  "port": 4300,
+  "hostname": "reel",
+  "vlcPath": "",
+  "videoExtensions": [".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv", ".wmv", ".m4v", ".mpg", ".mpeg"],
+  "filmstripFrameCount": 6,
+  "groupSimilarityThreshold": 0.55
+}

@@ -1,0 +1,6 @@
+node_modules/
+data/library.json
+data/thumbnails/
+data/wallpapers/
+dist/
+*.log
